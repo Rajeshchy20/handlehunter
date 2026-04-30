@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HandleHunter — Instagram Username Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Cabinet+Grotesk:wght@300;400;500;700;800&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   ROOT & RESET
+═══════════════════════════════════════════ */
+:root {
+  --bg:       #05050a;
+  --surface:  #0d0d18;
+  --card:     #0f0f1c;
+  --border:   rgba(255,255,255,0.07);
+  --border2:  rgba(255,255,255,0.12);
+  --pink:     #ff2d6b;
+  --orange:   #ff7d3b;
+  --cyan:     #00e5ff;
+  --green:    #00f59b;
+  --red:      #ff3b5c;
+  --yellow:   #ffd166;
+  --text:     #f2f0ff;
+  --muted:    #5a5870;
+  --muted2:   #3a3850;
+  --grad:     linear-gradient(135deg, #ff2d6b, #ff7d3b);
+  --grad2:    linear-gradient(135deg, #00e5ff, #00f59b);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cabinet Grotesk', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ── Noise Overlay ── */
+body::after {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:9998;
+}
+
+/* ── Orbs ── */
+.orb {
+  position:fixed;
+  border-radius:50%;
+  filter:blur(120px);
+  pointer-events:none;
+  z-index:0;
+  animation: floatOrb 12s ease-in-out infinite alternate;
+}
+.orb-1 { width:600px;height:600px;background:rgba(255,45,107,0.06);top:-200px;left:-200px; }
+.orb-2 { width:500px;height:500px;background:rgba(0,229,255,0.05);bottom:-200px;right:-100px;animation-delay:-4s; }
+.orb-3 { width:400px;height:400px;background:rgba(255,125,59,0.04);top:40%;left:50%;animation-delay:-8s; }
+
+@keyframes floatOrb {
+  from { transform:translate(0,0) scale(1); }
+  to   { transform:translate(30px,40px) scale(1.05); }
+}
+
+/* ═══════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════ */
+nav {
+  position:fixed;
+  top:0; left:0; right:0;
+  z-index:1000;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 48px;
+  height:68px;
+  background:rgba(5,5,10,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+
+.nav-logo {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  cursor:pointer;
+  text-decoration:none;
+}
+
+.nav-logo-icon {
+  width:32px;height:32px;
+  background:var(--grad);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+  flex-shrink:0;
+}
+
+.nav-logo-text {
+  font-family:'Clash Display',sans-serif;
+  font-size:18px;
+  font-weight:700;
+  background:var(--grad);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  letter-spacing:-0.02em;
+}
+
+.nav-links {
+  display:flex;
+  gap:4px;
+  list-style:none;
+}
+
+.nav-link {
+  padding:7px 16px;
+  font-size:13px;
+  font-weight:500;
+  color:var(--muted);
+  cursor:pointer;
+  border-radius:6px;
+  transition:all 0.2s;
+  letter-spacing:0.01em;
+}
+
+.nav-link:hover, .nav-link.active {
+  color:var(--text);
+  background:rgba(255,255,255,0.06);
+}
+
+.nav-link.active { color:var(--pink); }
+
+.nav-cta {
+  padding:9px 22px;
+  background:var(--grad);
+  border:none;
+  border-radius:8px;
+  color:#fff;
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+  transition:all 0.2s;
+  letter-spacing:0.02em;
+}
+
+.nav-cta:hover { opacity:0.85; transform:translateY(-1px); }
+
+/* ═══════════════════════════════════════════
+   PAGES
+═══════════════════════════════════════════ */
+.page {
+  display:none;
+  min-height:100vh;
+  position:relative;
+  z-index:1;
+}
+
+.page.active { display:block; }
+
+/* ═══════════════════════════════════════════
+   PAGE: LANDING
+═══════════════════════════════════════════ */
+#page-home {
+  padding-top:68px;
+}
+
+/* Hero */
+.hero {
+  padding:100px 48px 80px;
+  max-width:1200px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:80px;
+  align-items:center;
+}
+
+.hero-eyebrow {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 14px 6px 8px;
+  background:rgba(255,45,107,0.08);
+  border:1px solid rgba(255,45,107,0.2);
+  border-radius:100px;
+  font-size:12px;
+  font-weight:500;
+  color:var(--pink);
+  letter-spacing:0.05em;
+  margin-bottom:28px;
+  animation: fadeUp 0.6s both;
+}
+
+.hero-eyebrow-dot {
+  width:6px;height:6px;
+  background:var(--pink);
+  border-radius:50%;
+  animation:pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+.hero-title {
+  font-family:'Clash Display',sans-serif;
+  font-size:clamp(48px,5vw,76px);
+  font-weight:700;
+  line-height:1.0;
+  letter-spacing:-0.03em;
+  margin-bottom:24px;
+  animation: fadeUp 0.6s 0.1s both;
+}
+
+.hero-title .line2 {
+  background:var(--grad);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.hero-desc {
+  font-size:17px;
+  color:var(--muted);
+  line-height:1.7;
+  max-width:480px;
+  margin-bottom:40px;
+  font-weight:400;
+  animation: fadeUp 0.6s 0.2s both;
+}
+
+.hero-actions {
+  display:flex;
+  gap:12px;
+  animation: fadeUp 0.6s 0.3s both;
+}
+
+.btn-primary {
+  padding:14px 32px;
+  background:var(--grad);
+  border:none;
+  border-radius:10px;
+  color:#fff;
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+  transition:all 0.25s;
+  letter-spacing:0.01em;
+  position:relative;
+  overflow:hidden;
+}
+
+.btn-primary::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent);
+  opacity:0;
+  transition:opacity 0.2s;
+}
+
+.btn-primary:hover { transform:translateY(-2px); box-shadow:0 12px 40px rgba(255,45,107,0.35); }
+.btn-primary:hover::after { opacity:1; }
+
+.btn-secondary {
+  padding:14px 28px;
+  background:transparent;
+  border:1px solid var(--border2);
+  border-radius:10px;
+  color:var(--text);
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-size:15px;
+  font-weight:500;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+
+.btn-secondary:hover { border-color:rgba(255,255,255,0.25); background:rgba(255,255,255,0.04); }
+
+/* Hero visual */
+.hero-visual {
+  animation: fadeUp 0.7s 0.15s both;
+}
+
+.hero-mockup {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:24px;
+  position:relative;
+  overflow:hidden;
+}
+
+.hero-mockup::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at top left, rgba(255,45,107,0.08), transparent 60%);
+  pointer-events:none;
+}
+
+.mockup-topbar {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:20px;
+}
+
+.mockup-dot { width:10px;height:10px;border-radius:50%; }
+.mockup-dot:nth-child(1) { background:#ff5f57; }
+.mockup-dot:nth-child(2) { background:#febc2e; }
+.mockup-dot:nth-child(3) { background:#28c840; }
+
+.mockup-title {
+  margin-left:auto;
+  font-size:11px;
+  color:var(--muted);
+  font-family:'Fira Code',monospace;
+}
+
+.mockup-input-row {
+  display:flex;
+  gap:8px;
+  margin-bottom:16px;
+}
+
+.mockup-input {
+  flex:1;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:10px 14px;
+  font-family:'Fira Code',monospace;
+  font-size:12px;
+  color:var(--muted);
+}
+
+.mockup-btn {
+  padding:10px 16px;
+  background:var(--grad);
+  border-radius:8px;
+  font-size:12px;
+  font-weight:700;
+  color:#fff;
+  white-space:nowrap;
+}
+
+.mockup-results { display:flex;flex-direction:column;gap:8px; }
+
+.mockup-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:10px 14px;
+  background:rgba(255,255,255,0.03);
+  border-radius:8px;
+  border:1px solid var(--border);
+  animation: mockupRow 0.4s both;
+}
+
+.mockup-row:nth-child(2) { animation-delay:0.1s; }
+.mockup-row:nth-child(3) { animation-delay:0.2s; }
+.mockup-row:nth-child(4) { animation-delay:0.3s; }
+
+@keyframes mockupRow {
+  from { opacity:0;transform:translateX(8px); }
+  to   { opacity:1;transform:translateX(0); }
+}
+
+.mockup-pill {
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+}
+
+.mockup-uname {
+  font-family:'Fira Code',monospace;
+  font-size:12px;
+  color:var(--text);
+  flex:1;
+}
+
+.mockup-status {
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:0.08em;
+  padding:3px 10px;
+  border-radius:100px;
+}
+
+.status-avail { background:rgba(0,245,155,0.1); color:var(--green); }
+.status-taken { background:rgba(255,59,92,0.1); color:var(--red); }
+.status-maybe { background:rgba(255,209,102,0.1); color:var(--yellow); }
+
+/* ── Feature strip ── */
+.features-strip {
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  padding:48px;
+  max-width:1200px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:40px;
+  animation: fadeUp 0.7s 0.4s both;
+}
+
+.feature-item { display:flex;flex-direction:column;gap:12px; }
+
+.feature-icon {
+  width:44px;height:44px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--border);
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+}
+
+.feature-title {
+  font-family:'Clash Display',sans-serif;
+  font-size:16px;
+  font-weight:600;
+  letter-spacing:-0.01em;
+}
+
+.feature-desc { font-size:13px; color:var(--muted); line-height:1.6; }
+
+/* ── How it works ── */
+.how-section {
+  padding:80px 48px;
+  max-width:1200px;
+  margin:0 auto;
+}
+
+.section-label {
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:0.2em;
+  text-transform:uppercase;
+  color:var(--pink);
+  margin-bottom:16px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.section-label::after {
+  content:'';
+  flex:1;
+  height:1px;
+  background:var(--border);
+}
+
+.section-title {
+  font-family:'Clash Display',sans-serif;
+  font-size:clamp(32px,3vw,48px);
+  font-weight:700;
+  letter-spacing:-0.03em;
+  margin-bottom:48px;
+}
+
+.steps-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:24px;
+}
+
+.step-card {
+  padding:32px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:16px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color 0.3s, transform 0.3s;
+}
+
+.step-card:hover {
+  border-color:var(--border2);
+  transform:translateY(-4px);
+}
+
+.step-card::before {
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+  background:var(--grad);
+}
+
+.step-num {
+  font-family:'Clash Display',sans-serif;
+  font-size:60px;
+  font-weight:700;
+  background:var(--grad);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  opacity:0.15;
+  line-height:1;
+  margin-bottom:16px;
+}
+
+.step-title {
+  font-family:'Clash Display',sans-serif;
+  font-size:22px;
+  font-weight:600;
+  letter-spacing:-0.02em;
+  margin-bottom:10px;
+}
+
+.step-desc { font-size:14px; color:var(--muted); line-height:1.65; }
+
+/* ── Stats bar ── */
+.stats-bar {
+  padding:60px 48px;
+  max-width:1200px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+  border-radius:20px;
+  overflow:hidden;
+}
+
+.stat-item {
+  background:var(--bg);
+  padding:36px 32px;
+  text-align:center;
+}
+
+.stat-number {
+  font-family:'Clash Display',sans-serif;
+  font-size:48px;
+  font-weight:700;
+  background:var(--grad);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  line-height:1;
+  margin-bottom:8px;
+}
+
+.stat-label { font-size:13px; color:var(--muted); font-weight:500; }
+
+/* ── FAQ ── */
+.faq-section {
+  padding:80px 48px;
+  max-width:800px;
+  margin:0 auto;
+}
+
+.faq-item {
+  border-bottom:1px solid var(--border);
+  padding:24px 0;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+
+.faq-item:first-of-type { border-top:1px solid var(--border); }
+
+.faq-q {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+}
+
+.faq-question {
+  font-family:'Clash Display',sans-serif;
+  font-size:18px;
+  font-weight:600;
+  letter-spacing:-0.01em;
+}
+
+.faq-arrow {
+  width:28px;height:28px;
+  border:1px solid var(--border);
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;
+  flex-shrink:0;
+  transition:all 0.3s;
+  color:var(--muted);
+}
+
+.faq-item.open .faq-arrow {
+  transform:rotate(45deg);
+  border-color:var(--pink);
+  color:var(--pink);
+}
+
+.faq-answer {
+  font-size:14px;
+  color:var(--muted);
+  line-height:1.7;
+  max-height:0;
+  overflow:hidden;
+  transition:max-height 0.4s ease, padding 0.3s;
+}
+
+.faq-item.open .faq-answer {
+  max-height:200px;
+  padding-top:16px;
+}
+
+/* ── CTA Banner ── */
+.cta-banner {
+  margin:0 48px 80px;
+  max-width:1200px;
+  margin-left:auto;
+  margin-right:auto;
+  padding:60px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:24px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+
+.cta-banner::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at center top, rgba(255,45,107,0.1), transparent 60%);
+  pointer-events:none;
+}
+
+.cta-banner-title {
+  font-family:'Clash Display',sans-serif;
+  font-size:42px;
+  font-weight:700;
+  letter-spacing:-0.03em;
+  margin-bottom:16px;
+}
+
+.cta-banner-desc {
+  font-size:16px;
+  color:var(--muted);
+  margin-bottom:32px;
+  max-width:480px;
+  margin-left:auto;
+  margin-right:auto;
+}
+
+/* ═══════════════════════════════════════════
+   PAGE: CHECKER
+═══════════════════════════════════════════ */
+#page-checker {
+  padding-top:68px;
+}
+
+.checker-layout {
+  min-height:calc(100vh - 68px);
+  max-width:1100px;
+  margin:0 auto;
+  padding:60px 48px 80px;
+}
+
+.checker-header {
+  margin-bottom:48px;
+  animation: fadeUp 0.5s both;
+}
+
+.checker-title {
+  font-family:'Clash Display',sans-serif;
+  font-size:48px;
+  font-weight:700;
+  letter-spacing:-0.03em;
+  line-height:1.05;
+  margin-bottom:12px;
+}
+
+.checker-title span {
+  background:var(--grad);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.checker-subtitle { font-size:15px; color:var(--muted); }
+
+/* ── Input zone ── */
+.checker-grid {
+  display:grid;
+  grid-template-columns:1fr 380px;
+  gap:32px;
+  margin-bottom:32px;
+  animation: fadeUp 0.5s 0.1s both;
+}
+
+.input-panel {
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+.input-card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:16px;
+  overflow:hidden;
+  transition:border-color 0.25s;
+}
+
+.input-card:focus-within {
+  border-color:rgba(255,45,107,0.4);
+  box-shadow:0 0 0 1px rgba(255,45,107,0.15), 0 0 60px rgba(255,45,107,0.05);
+}
+
+.input-card-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:14px 18px;
+  border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,0.02);
+}
+
+.input-card-title {
+  font-family:'Fira Code',monospace;
+  font-size:11px;
+  color:var(--muted);
+  letter-spacing:0.05em;
+}
+
+.count-pill {
+  font-family:'Fira Code',monospace;
+  font-size:11px;
+  padding:3px 10px;
+  background:rgba(255,45,107,0.1);
+  border:1px solid rgba(255,45,107,0.2);
+  border-radius:100px;
+  color:var(--pink);
+}
+
+textarea#usernameInput {
+  width:100%;
+  min-height:180px;
+  background:transparent;
+  border:none;
+  outline:none;
+  resize:none;
+  color:var(--text);
+  font-family:'Fira Code',monospace;
+  font-size:13px;
+  line-height:2;
+  padding:18px;
+  letter-spacing:0.02em;
+}
+
+textarea#usernameInput::placeholder { color:var(--muted2); }
+
+.input-footer {
+  padding:12px 18px;
+  border-top:1px solid var(--border);
+  background:rgba(255,255,255,0.01);
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.input-hint {
+  font-family:'Fira Code',monospace;
+  font-size:10px;
+  color:var(--muted2);
+  flex:1;
+}
+
+.input-hint span { color:var(--muted); }
+
+.btn-clear-input {
+  background:transparent;
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:5px 12px;
+  font-size:11px;
+  color:var(--muted);
+  cursor:pointer;
+  transition:all 0.15s;
+  font-family:'Cabinet Grotesk',sans-serif;
+}
+
+.btn-clear-input:hover { border-color:var(--border2); color:var(--text); }
+
+/* ── Options panel ── */
+.options-panel {
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+.option-card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:20px;
+}
+
+.option-card-title {
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:16px;
+}
+
+.option-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+
+.option-row:last-child { border-bottom:none; padding-bottom:0; }
+.option-row:first-of-type { padding-top:0; }
+
+.option-label { font-size:13px; font-weight:500; }
+.option-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+
+/* Toggle */
+.toggle {
+  position:relative;
+  width:38px;height:22px;
+  flex-shrink:0;
+}
+
+.toggle input { opacity:0;width:0;height:0; }
+
+.toggle-slider {
+  position:absolute;
+  inset:0;
+  background:var(--muted2);
+  border-radius:100px;
+  cursor:pointer;
+  transition:background 0.2s;
+}
+
+.toggle-slider::after {
+  content:'';
+  position:absolute;
+  width:16px;height:16px;
+  top:3px;left:3px;
+  background:#fff;
+  border-radius:50%;
+  transition:transform 0.2s;
+}
+
+.toggle input:checked + .toggle-slider { background:var(--pink); }
+.toggle input:checked + .toggle-slider::after { transform:translateX(16px); }
+
+/* Tips card */
+.tips-card {
+  background:linear-gradient(135deg,rgba(255,45,107,0.06),rgba(255,125,59,0.06));
+  border:1px solid rgba(255,45,107,0.15);
+  border-radius:16px;
+  padding:20px;
+}
+
+.tips-title {
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--pink);
+  margin-bottom:14px;
+}
+
+.tip-item {
+  display:flex;
+  gap:10px;
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.5;
+  margin-bottom:10px;
+}
+
+.tip-item:last-child { margin-bottom:0; }
+.tip-dot { color:var(--pink);flex-shrink:0; }
+
+/* Main check button */
+.check-button {
+  width:100%;
+  padding:18px;
+  background:var(--grad);
+  border:none;
+  border-radius:12px;
+  color:#fff;
+  font-family:'Clash Display',sans-serif;
+  font-size:22px;
+  font-weight:700;
+  letter-spacing:0.05em;
+  cursor:pointer;
+  transition:all 0.25s;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  position:relative;
+  overflow:hidden;
+  animation: fadeUp 0.5s 0.2s both;
+}
+
+.check-button::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent);
+  opacity:0;
+  transition:opacity 0.2s;
+}
+
+.check-button:hover { transform:translateY(-2px); box-shadow:0 16px 50px rgba(255,45,107,0.35); }
+.check-button:hover::before { opacity:1; }
+.check-button:active { transform:scale(0.99); }
+.check-button:disabled {
+  background:var(--card);
+  color:var(--muted);
+  cursor:not-allowed;
+  box-shadow:none;
+  transform:none;
+}
+
+/* ── Progress ── */
+.progress-wrap {
+  display:none;
+  margin-bottom:28px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:20px 24px;
+  animation: fadeUp 0.3s both;
+}
+
+.progress-wrap.visible { display:block; }
+
+.prog-top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:12px;
+}
+
+.prog-status { font-size:13px; color:var(--muted); font-family:'Fira Code',monospace; }
+.prog-pct { font-size:13px; font-weight:700; color:var(--pink); font-family:'Fira Code',monospace; }
+
+.prog-track {
+  height:3px;
+  background:var(--border);
+  border-radius:100px;
+  overflow:visible;
+  position:relative;
+}
+
+.prog-fill {
+  height:100%;
+  background:var(--grad);
+  border-radius:100px;
+  transition:width 0.4s ease;
+  width:0%;
+  position:relative;
+}
+
+.prog-fill::after {
+  content:'';
+  position:absolute;
+  right:-4px;top:-4px;
+  width:11px;height:11px;
+  background:var(--orange);
+  border-radius:50%;
+  box-shadow:0 0 12px var(--orange);
+}
+
+.prog-detail {
+  margin-top:10px;
+  font-size:11px;
+  color:var(--muted2);
+  font-family:'Fira Code',monospace;
+}
+
+/* ── Stats row ── */
+.results-stats {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-bottom:24px;
+  animation: fadeUp 0.4s both;
+}
+
+.rstat {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:18px 20px;
+  position:relative;
+  overflow:hidden;
+}
+
+.rstat::before {
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+}
+
+.rstat.rs-total::before  { background:var(--grad); }
+.rstat.rs-avail::before  { background:var(--green); }
+.rstat.rs-taken::before  { background:var(--red); }
+.rstat.rs-inval::before  { background:var(--yellow); }
+
+.rstat-num {
+  font-family:'Clash Display',sans-serif;
+  font-size:38px;
+  font-weight:700;
+  line-height:1;
+  margin-bottom:4px;
+}
+
+.rstat.rs-total  .rstat-num { background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+.rstat.rs-avail  .rstat-num { color:var(--green); }
+.rstat.rs-taken  .rstat-num { color:var(--red); }
+.rstat.rs-inval  .rstat-num { color:var(--yellow); }
+
+.rstat-label { font-size:11px; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; font-weight:500; }
+
+/* ── Results area ── */
+.results-area { animation: fadeUp 0.4s both; }
+
+.results-toolbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+  flex-wrap:wrap;
+  gap:12px;
+}
+
+.filter-group { display:flex;gap:6px; }
+
+.ftab {
+  padding:7px 16px;
+  border:1px solid var(--border);
+  background:transparent;
+  border-radius:8px;
+  font-size:12px;
+  font-weight:500;
+  color:var(--muted);
+  cursor:pointer;
+  transition:all 0.15s;
+  font-family:'Cabinet Grotesk',sans-serif;
+  letter-spacing:0.03em;
+}
+
+.ftab:hover { border-color:var(--border2); color:var(--text); }
+.ftab.active { border-color:rgba(255,45,107,0.5); background:rgba(255,45,107,0.08); color:var(--pink); }
+
+.export-group { display:flex;gap:8px; }
+
+.exp-btn {
+  padding:7px 16px;
+  border:1px solid var(--border);
+  background:transparent;
+  border-radius:8px;
+  font-size:12px;
+  font-weight:500;
+  color:var(--muted);
+  cursor:pointer;
+  transition:all 0.15s;
+  font-family:'Cabinet Grotesk',sans-serif;
+}
+
+.exp-btn:hover { border-color:var(--border2); color:var(--text); }
+
+/* Cards grid */
+.results-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:10px;
+}
+
+.r-card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:14px 16px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  transition:all 0.2s;
+  animation:cardSlide 0.35s cubic-bezier(0.16,1,0.3,1) both;
+  position:relative;
+  overflow:hidden;
+}
+
+@keyframes cardSlide {
+  from { opacity:0;transform:translateY(6px); }
+  to   { opacity:1;transform:translateY(0); }
+}
+
+.r-card:hover { border-color:var(--border2); transform:translateY(-2px); }
+
+.r-card.r-available { border-left:3px solid var(--green); }
+.r-card.r-taken     { border-left:3px solid var(--red); }
+.r-card.r-invalid   { border-left:3px solid var(--yellow); }
+.r-card.r-checking  { border-left:3px solid var(--muted2); }
+
+.r-card-glow {
+  position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 0.3s;
+}
+
+.r-card.r-available .r-card-glow { background:radial-gradient(ellipse at 0 50%,rgba(0,245,155,0.05),transparent 60%);opacity:1; }
+.r-card.r-taken     .r-card-glow { background:radial-gradient(ellipse at 0 50%,rgba(255,59,92,0.05),transparent 60%);opacity:1; }
+
+.r-icon {
+  width:38px;height:38px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;font-weight:700;
+}
+
+.r-card.r-available .r-icon { background:rgba(0,245,155,0.1); color:var(--green); }
+.r-card.r-taken     .r-icon { background:rgba(255,59,92,0.1); color:var(--red); }
+.r-card.r-invalid   .r-icon { background:rgba(255,209,102,0.1); color:var(--yellow); }
+.r-card.r-checking  .r-icon { background:rgba(255,255,255,0.04); color:var(--muted); }
+
+.r-info { flex:1;min-width:0; }
+
+.r-username {
+  font-family:'Fira Code',monospace;
+  font-size:13px;
+  font-weight:500;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  margin-bottom:3px;
+}
+
+.r-username::before { content:'@';color:var(--muted);font-size:11px; }
+
+.r-status {
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+}
+
+.r-card.r-available .r-status { color:var(--green); }
+.r-card.r-taken     .r-status { color:var(--red); }
+.r-card.r-invalid   .r-status { color:var(--yellow); }
+.r-card.r-checking  .r-status { color:var(--muted); }
+
+.r-reason {
+  font-size:10px;
+  color:var(--muted2);
+  line-height:1.4;
+  margin-top:2px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.r-actions { display:flex;gap:6px;flex-shrink:0; }
+
+.r-btn {
+  width:30px;height:30px;
+  border:1px solid var(--border);
+  background:transparent;
+  border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;
+  color:var(--muted);
+  cursor:pointer;
+  transition:all 0.15s;
+  text-decoration:none;
+}
+
+.r-btn:hover { border-color:var(--pink); color:var(--pink); }
+
+/* Spinner */
+@keyframes spin { to{transform:rotate(360deg);} }
+.spinner {
+  width:14px;height:14px;
+  border:2px solid rgba(255,255,255,0.1);
+  border-top-color:var(--pink);
+  border-radius:50%;
+  animation:spin 0.7s linear infinite;
+}
+
+/* Empty state */
+.empty-state {
+  padding:80px 32px;
+  text-align:center;
+  border:1px dashed var(--border);
+  border-radius:16px;
+  grid-column:1/-1;
+}
+
+.empty-icon { font-size:48px;margin-bottom:16px;opacity:0.2; }
+.empty-text { font-size:13px;color:var(--muted);letter-spacing:0.05em; }
+
+/* confidence tag */
+.conf-tag {
+  font-size:9px;
+  padding:2px 7px;
+  border-radius:100px;
+  font-weight:600;
+  letter-spacing:0.05em;
+  border:1px solid;
+  flex-shrink:0;
+  align-self:center;
+}
+
+.conf-high   { color:var(--green);border-color:rgba(0,245,155,0.3);background:rgba(0,245,155,0.06); }
+.conf-medium { color:var(--yellow);border-color:rgba(255,209,102,0.3);background:rgba(255,209,102,0.06); }
+.conf-low    { color:var(--muted);border-color:var(--border);background:transparent; }
+
+/* ═══════════════════════════════════════════
+   PAGE: HOW IT WORKS
+═══════════════════════════════════════════ */
+#page-how {
+  padding-top:68px;
+}
+
+.how-page {
+  max-width:900px;
+  margin:0 auto;
+  padding:70px 48px 100px;
+}
+
+.how-page-title {
+  font-family:'Clash Display',sans-serif;
+  font-size:56px;
+  font-weight:700;
+  letter-spacing:-0.03em;
+  line-height:1.05;
+  margin-bottom:16px;
+  animation: fadeUp 0.5s both;
+}
+
+.how-page-sub {
+  font-size:16px;
+  color:var(--muted);
+  line-height:1.7;
+  max-width:600px;
+  margin-bottom:64px;
+  animation: fadeUp 0.5s 0.1s both;
+}
+
+.timeline { position:relative;padding-left:40px; }
+
+.timeline::before {
+  content:'';
+  position:absolute;
+  left:14px;top:0;bottom:0;
+  width:1px;
+  background:linear-gradient(to bottom,var(--pink),var(--orange),transparent);
+}
+
+.tl-item {
+  position:relative;
+  margin-bottom:48px;
+  animation: fadeUp 0.5s both;
+}
+
+.tl-item:nth-child(2) { animation-delay:0.1s; }
+.tl-item:nth-child(3) { animation-delay:0.2s; }
+.tl-item:nth-child(4) { animation-delay:0.3s; }
+.tl-item:nth-child(5) { animation-delay:0.4s; }
+
+.tl-dot {
+  position:absolute;
+  left:-32px;top:4px;
+  width:14px;height:14px;
+  background:var(--grad);
+  border-radius:50%;
+  box-shadow:0 0 16px rgba(255,45,107,0.4);
+}
+
+.tl-step {
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:0.15em;
+  color:var(--pink);
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+
+.tl-title {
+  font-family:'Clash Display',sans-serif;
+  font-size:26px;
+  font-weight:700;
+  letter-spacing:-0.02em;
+  margin-bottom:10px;
+}
+
+.tl-body { font-size:14px;color:var(--muted);line-height:1.7;max-width:600px; }
+
+.tech-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+  margin-top:64px;
+}
+
+.tech-card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:24px;
+  transition:all 0.2s;
+}
+
+.tech-card:hover { border-color:var(--border2);transform:translateY(-3px); }
+
+.tech-icon { font-size:28px;margin-bottom:14px; }
+.tech-name { font-family:'Clash Display',sans-serif;font-size:20px;font-weight:600;margin-bottom:8px; }
+.tech-desc { font-size:12px;color:var(--muted);line-height:1.6; }
+
+/* ═══════════════════════════════════════════
+   PAGE: HISTORY
+═══════════════════════════════════════════ */
+#page-history {
+  padding-top:68px;
+}
+
+.history-layout {
+  max-width:1000px;
+  margin:0 auto;
+  padding:60px 48px 100px;
+}
+
+.history-title {
+  font-family:'Clash Display',sans-serif;
+  font-size:48px;
+  font-weight:700;
+  letter-spacing:-0.03em;
+  margin-bottom:8px;
+  animation: fadeUp 0.5s both;
+}
+
+.history-sub { font-size:14px;color:var(--muted);margin-bottom:40px;animation:fadeUp 0.5s 0.1s both; }
+
+.history-empty {
+  text-align:center;
+  padding:80px 32px;
+  border:1px dashed var(--border);
+  border-radius:16px;
+}
+
+.history-empty-icon { font-size:48px;margin-bottom:16px;opacity:0.2; }
+.history-empty-text { font-size:13px;color:var(--muted); }
+
+.history-list { display:flex;flex-direction:column;gap:12px; }
+
+.history-item {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px 24px;
+  display:flex;
+  align-items:center;
+  gap:20px;
+  transition:all 0.2s;
+  cursor:pointer;
+  animation: cardSlide 0.3s both;
+}
+
+.history-item:hover { border-color:var(--border2);transform:translateX(4px); }
+
+.history-date {
+  font-family:'Fira Code',monospace;
+  font-size:11px;
+  color:var(--muted);
+  white-space:nowrap;
+  min-width:100px;
+}
+
+.history-badges {
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  flex:1;
+}
+
+.hbadge {
+  font-family:'Fira Code',monospace;
+  font-size:11px;
+  padding:3px 10px;
+  border-radius:6px;
+  font-weight:500;
+}
+
+.hbadge.avail { background:rgba(0,245,155,0.08);color:var(--green);border:1px solid rgba(0,245,155,0.2); }
+.hbadge.taken { background:rgba(255,59,92,0.08);color:var(--red);border:1px solid rgba(255,59,92,0.2); }
+
+.history-meta {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:4px;
+  flex-shrink:0;
+}
+
+.history-count { font-size:12px;color:var(--muted); }
+
+.history-rerun {
+  padding:5px 14px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  background:transparent;
+  color:var(--muted);
+  font-size:11px;
+  cursor:pointer;
+  transition:all 0.15s;
+  font-family:'Cabinet Grotesk',sans-serif;
+}
+
+.history-rerun:hover { border-color:var(--pink);color:var(--pink); }
+
+.clear-history-btn {
+  margin-top:20px;
+  padding:9px 22px;
+  border:1px solid rgba(255,59,92,0.3);
+  border-radius:8px;
+  background:transparent;
+  color:var(--red);
+  font-size:13px;
+  cursor:pointer;
+  transition:all 0.2s;
+  font-family:'Cabinet Grotesk',sans-serif;
+}
+
+.clear-history-btn:hover { background:rgba(255,59,92,0.08); }
+
+/* ═══════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════ */
+footer {
+  border-top:1px solid var(--border);
+  padding:40px 48px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:relative;
+  z-index:1;
+}
+
+.footer-brand {
+  font-family:'Clash Display',sans-serif;
+  font-size:16px;
+  font-weight:700;
+  background:var(--grad);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.footer-copy { font-size:12px;color:var(--muted2); }
+
+.footer-links { display:flex;gap:24px; }
+
+.footer-link {
+  font-size:12px;
+  color:var(--muted);
+  cursor:pointer;
+  transition:color 0.15s;
+}
+
+.footer-link:hover { color:var(--text); }
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+.toast {
+  position:fixed;
+  bottom:28px;right:28px;
+  background:var(--card);
+  border:1px solid var(--border2);
+  border-radius:10px;
+  padding:12px 20px;
+  font-size:13px;
+  z-index:9999;
+  transform:translateY(16px);
+  opacity:0;
+  transition:all 0.25s cubic-bezier(0.16,1,0.3,1);
+  max-width:320px;
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);
+}
+
+.toast.show { transform:translateY(0);opacity:1; }
+
+/* ═══════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════ */
+@keyframes fadeUp {
+  from { opacity:0;transform:translateY(20px); }
+  to   { opacity:1;transform:translateY(0); }
+}
+
+.hidden { display:none !important; }
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════ */
+@media (max-width: 900px) {
+  nav { padding:0 24px; }
+  .hero { grid-template-columns:1fr; padding:60px 24px 40px; gap:40px; }
+  .features-strip { grid-template-columns:repeat(2,1fr); padding:40px 24px; }
+  .steps-grid { grid-template-columns:1fr; }
+  .stats-bar { grid-template-columns:repeat(2,1fr); }
+  .checker-grid { grid-template-columns:1fr; }
+  .results-stats { grid-template-columns:repeat(2,1fr); }
+  .tech-grid { grid-template-columns:1fr; }
+  .how-page,.checker-layout,.history-layout { padding-left:24px;padding-right:24px; }
+  footer { flex-direction:column;gap:16px;text-align:center; }
+  .nav-links { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" onclick="showPage('home')">
+    <div class="nav-logo-icon">🎯</div>
+    <span class="nav-logo-text">HandleHunter</span>
+  </a>
+  <ul class="nav-links">
+    <li class="nav-link active" id="nav-home"    onclick="showPage('home')">Home</li>
+    <li class="nav-link"        id="nav-checker"  onclick="showPage('checker')">Checker</li>
+    <li class="nav-link"        id="nav-how"      onclick="showPage('how')">How It Works</li>
+    <li class="nav-link"        id="nav-history"  onclick="showPage('history')">History</li>
+  </ul>
+  <button class="nav-cta" onclick="showPage('checker')">Start Checking →</button>
+</nav>
+
+<!-- ═══════════ PAGE: HOME ═══════════ -->
+<div id="page-home" class="page active">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-eyebrow">
+        <span class="hero-eyebrow-dot"></span>
+        AI-Powered Username Intelligence
+      </div>
+      <h1 class="hero-title">
+        Find Your<br>
+        Perfect<br>
+        <span class="line2">Instagram<br>Handle.</span>
+      </h1>
+      <p class="hero-desc">Check up to 25 Instagram usernames simultaneously. Powered by AI to estimate availability with confidence scores — no guessing, no waiting.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="showPage('checker')">Check Usernames →</button>
+        <button class="btn-secondary" onclick="showPage('how')">How it works</button>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-mockup">
+        <div class="mockup-topbar">
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+          <span class="mockup-title">handlehunter.app</span>
+        </div>
+        <div class="mockup-input-row">
+          <div class="mockup-input">rajesh_trades, xauusd_king...</div>
+          <div class="mockup-btn">Check ⚡</div>
+        </div>
+        <div class="mockup-results">
+          <div class="mockup-row">
+            <div class="mockup-pill" style="background:var(--green)"></div>
+            <span class="mockup-uname">@rajesh_trades</span>
+            <span class="mockup-status status-avail">Available</span>
+          </div>
+          <div class="mockup-row">
+            <div class="mockup-pill" style="background:var(--red)"></div>
+            <span class="mockup-uname">@gold</span>
+            <span class="mockup-status status-taken">Taken</span>
+          </div>
+          <div class="mockup-row">
+            <div class="mockup-pill" style="background:var(--green)"></div>
+            <span class="mockup-uname">@xauusd_king</span>
+            <span class="mockup-status status-avail">Available</span>
+          </div>
+          <div class="mockup-row">
+            <div class="mockup-pill" style="background:var(--yellow)"></div>
+            <span class="mockup-uname">@pips_hunter_2024</span>
+            <span class="mockup-status status-maybe">Likely Free</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <div class="features-strip">
+    <div class="feature-item">
+      <div class="feature-icon">⚡</div>
+      <div class="feature-title">Batch Checking</div>
+      <div class="feature-desc">Check up to 25 usernames in a single scan. No tedious one-by-one lookups.</div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">🧠</div>
+      <div class="feature-title">AI Confidence Scores</div>
+      <div class="feature-desc">Claude AI analyzes patterns, length, and commonality to estimate real availability.</div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">📋</div>
+      <div class="feature-title">Export Results</div>
+      <div class="feature-desc">Copy or download all available usernames as a clean list in one click.</div>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">📖</div>
+      <div class="feature-title">Search History</div>
+      <div class="feature-desc">All your past checks saved locally. Re-run any previous session instantly.</div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <section class="how-section">
+    <div class="section-label">Process</div>
+    <h2 class="section-title">Simple as 1, 2, 3</h2>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <div class="step-title">Paste Your Usernames</div>
+        <div class="step-desc">Enter up to 25 usernames at once — one per line, comma-separated, or space-delimited. Any format works.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <div class="step-title">AI Scans Each Handle</div>
+        <div class="step-desc">Our AI engine analyzes each username for format validity, then estimates availability using pattern recognition and naming intelligence.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <div class="step-title">Review & Claim</div>
+        <div class="step-desc">See results with confidence levels. Jump straight to Instagram to claim any available handles before someone else does.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div style="padding:0 48px 60px;">
+    <div class="stats-bar">
+      <div class="stat-item">
+        <div class="stat-number">25</div>
+        <div class="stat-label">Usernames per check</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">3s</div>
+        <div class="stat-label">Average scan time</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">AI</div>
+        <div class="stat-label">Powered by Claude</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">∞</div>
+        <div class="stat-label">Searches stored</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <section class="faq-section">
+    <div class="section-label">FAQ</div>
+    <h2 class="section-title">Questions? Answered.</h2>
+
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">
+        <span class="faq-question">How accurate is the availability check?</span>
+        <span class="faq-arrow">+</span>
+      </div>
+      <div class="faq-answer">The AI provides an estimated likelihood based on username patterns — shorter, common names are almost always taken; specific or long combos are often available. Always verify by clicking the ↗ link to Instagram before claiming.</div>
+    </div>
+
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">
+        <span class="faq-question">Why can't it check directly on Instagram?</span>
+        <span class="faq-arrow">+</span>
+      </div>
+      <div class="faq-answer">Instagram blocks direct browser-based checks (CORS policy) and has no public API for availability. Our AI workaround gives smart estimates, and the direct Instagram links let you confirm in seconds.</div>
+    </div>
+
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">
+        <span class="faq-question">What are the username format rules?</span>
+        <span class="faq-arrow">+</span>
+      </div>
+      <div class="faq-answer">Instagram usernames must be 1–30 characters, contain only letters, numbers, underscores (_), and periods (.). They can't start or end with a period, and can't have consecutive periods (..).</div>
+    </div>
+
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">
+        <span class="faq-question">Is my data stored anywhere?</span>
+        <span class="faq-arrow">+</span>
+      </div>
+      <div class="faq-answer">Search history is saved locally in your browser only (localStorage). Nothing is sent to any server except the Claude AI API for analysis. You can clear history anytime.</div>
+    </div>
+
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">
+        <span class="faq-question">Can I export the results?</span>
+        <span class="faq-arrow">+</span>
+      </div>
+      <div class="faq-answer">Yes! You can copy all available usernames to clipboard or download them as a .txt file with one click from the results toolbar.</div>
+    </div>
+  </section>
+
+  <!-- CTA Banner -->
+  <div style="padding:0 48px 80px;">
+    <div class="cta-banner">
+      <h2 class="cta-banner-title">Your perfect handle is waiting.</h2>
+      <p class="cta-banner-desc">Stop searching one by one. Check 25 usernames in the time it takes to type them.</p>
+      <button class="btn-primary" onclick="showPage('checker')" style="font-size:16px;padding:16px 40px;">
+        Start Checking Free →
+      </button>
+    </div>
+  </div>
+
+  <footer>
+    <span class="footer-brand">HandleHunter</span>
+    <div class="footer-links">
+      <span class="footer-link" onclick="showPage('how')">How It Works</span>
+      <span class="footer-link" onclick="showPage('history')">History</span>
+      <span class="footer-link" onclick="showPage('checker')">Checker</span>
+    </div>
+    <span class="footer-copy">© 2025 HandleHunter. All rights reserved.</span>
+  </footer>
+</div>
+
+<!-- ═══════════ PAGE: CHECKER ═══════════ -->
+<div id="page-checker" class="page">
+  <div class="checker-layout">
+
+    <div class="checker-header">
+      <h1 class="checker-title">Username <span>Checker</span></h1>
+      <p class="checker-subtitle">Enter up to 25 usernames — AI will estimate availability with confidence scores</p>
+    </div>
+
+    <div class="checker-grid">
+      <!-- Left: input -->
+      <div class="input-panel">
+        <div class="input-card">
+          <div class="input-card-header">
+            <span class="input-card-title">// usernames.txt</span>
+            <span class="count-pill" id="countPill">0 / 25</span>
+          </div>
+          <textarea id="usernameInput" placeholder="rajesh_trades&#10;xauusd_king&#10;smartmoney.ig&#10;pips_hunter&#10;forex_rajesh&#10;&#10;One per line, or comma separated"></textarea>
+          <div class="input-footer">
+            <span class="input-hint">Letters, numbers, <span>_</span> and <span>.</span> only · max 30 chars</span>
+            <button class="btn-clear-input" onclick="clearInput()">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: options -->
+      <div class="options-panel">
+        <div class="option-card">
+          <div class="option-card-title">Options</div>
+          <div class="option-row">
+            <div>
+              <div class="option-label">Auto-verify links</div>
+              <div class="option-sub">Show IG link on each result</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="optLinks" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="option-row">
+            <div>
+              <div class="option-label">Save to history</div>
+              <div class="option-sub">Store check results locally</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="optHistory" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="option-row">
+            <div>
+              <div class="option-label">Show confidence</div>
+              <div class="option-sub">Display AI confidence level</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="optConf" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="tips-card">
+          <div class="tips-title">💡 Pro Tips</div>
+          <div class="tip-item"><span class="tip-dot">→</span> Short usernames (1–5 chars) are almost always taken</div>
+          <div class="tip-item"><span class="tip-dot">→</span> Adding numbers/underscores improves availability odds</div>
+          <div class="tip-item"><span class="tip-dot">→</span> Specific niche combos are usually still available</div>
+          <div class="tip-item"><span class="tip-dot">→</span> Always verify with the ↗ link before claiming</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Check button -->
+    <button class="check-button" id="checkBtn" onclick="startCheck()">
+      ⚡ CHECK ALL USERNAMES
+    </button>
+
+    <!-- Progress -->
+    <div class="progress-wrap" id="progressWrap">
+      <div class="prog-top">
+        <span class="prog-status" id="progStatus">Initializing scan...</span>
+        <span class="prog-pct" id="progPct">0%</span>
+      </div>
+      <div class="prog-track">
+        <div class="prog-fill" id="progFill"></div>
+      </div>
+      <div class="prog-detail" id="progDetail">Preparing batch analysis</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="results-stats hidden" id="resultsStats">
+      <div class="rstat rs-total">
+        <div class="rstat-num" id="stTotal">0</div>
+        <div class="rstat-label">Checked</div>
+      </div>
+      <div class="rstat rs-avail">
+        <div class="rstat-num" id="stAvail">0</div>
+        <div class="rstat-label">Available</div>
+      </div>
+      <div class="rstat rs-taken">
+        <div class="rstat-num" id="stTaken">0</div>
+        <div class="rstat-label">Taken</div>
+      </div>
+      <div class="rstat rs-inval">
+        <div class="rstat-num" id="stInval">0</div>
+        <div class="rstat-label">Invalid</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-area hidden" id="resultsArea">
+      <div class="results-toolbar">
+        <div class="filter-group">
+          <button class="ftab active" onclick="filterCards('all',this)">All</button>
+          <button class="ftab" onclick="filterCards('r-available',this)">Available</button>
+          <button class="ftab" onclick="filterCards('r-taken',this)">Taken</button>
+          <button class="ftab" onclick="filterCards('r-invalid',this)">Invalid</button>
+        </div>
+        <div class="export-group">
+          <button class="exp-btn" onclick="copyAvailable()">⎘ Copy Available</button>
+          <button class="exp-btn" onclick="exportTxt()">↓ Export .txt</button>
+        </div>
+      </div>
+      <div class="results-grid" id="resultsGrid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════ PAGE: HOW IT WORKS ═══════════ -->
+<div id="page-how" class="page">
+  <div class="how-page">
+    <h1 class="how-page-title">How<br>HandleHunter<br>Works</h1>
+    <p class="how-page-sub">A transparent look at our AI-powered username intelligence engine — how we check, score, and deliver results.</p>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-step">Step 01</div>
+        <div class="tl-title">Input Parsing</div>
+        <div class="tl-body">Your raw text is parsed intelligently — newlines, commas, spaces, and @ symbols are all handled automatically. Duplicates are removed, and the list is capped at 25 unique usernames per session.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-step">Step 02</div>
+        <div class="tl-title">Format Validation</div>
+        <div class="tl-body">Each username is checked against Instagram's official rules: 1–30 characters, letters/numbers/underscores/periods only, no leading/trailing periods, no consecutive periods. Invalid formats are flagged immediately — no API call needed.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-step">Step 03</div>
+        <div class="tl-title">AI Availability Analysis</div>
+        <div class="tl-body">Valid usernames are sent in batches to Claude AI. The model analyzes each one across multiple dimensions: character length, common word usage, naming patterns, niche specificity, and historical username registration patterns. Each username gets an availability estimate and a confidence level.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-step">Step 04</div>
+        <div class="tl-title">Results & Confidence Scoring</div>
+        <div class="tl-body">Results are delivered with three confidence tiers — High, Medium, Low — reflecting how certain the AI estimate is. Short generic names get High confidence (almost certainly taken). Long specific combos get High confidence in the other direction (likely available). Ambiguous names get Medium or Low.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-step">Step 05</div>
+        <div class="tl-title">Verify & Claim</div>
+        <div class="tl-body">Each result card has a direct ↗ link to that username's Instagram profile page. If it returns a 404 / "Page not found", the handle is truly available. Claim it before someone else does!</div>
+      </div>
+    </div>
+
+    <div style="margin-top:64px;">
+      <div class="section-label">Technology</div>
+      <h2 class="section-title" style="font-size:32px;">Built With</h2>
+    </div>
+
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-icon">🤖</div>
+        <div class="tech-name">Claude AI</div>
+        <div class="tech-desc">Anthropic's Claude Sonnet 4 powers the availability intelligence engine, analyzing username patterns at scale.</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🌐</div>
+        <div class="tech-name">Pure HTML/JS</div>
+        <div class="tech-desc">No frameworks, no build tools, no backend. Runs entirely in your browser with zero dependencies.</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">💾</div>
+        <div class="tech-name">localStorage</div>
+        <div class="tech-desc">All history is stored locally in your browser. Your data never leaves your device.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:48px;padding:24px;background:rgba(255,209,102,0.04);border:1px solid rgba(255,209,102,0.15);border-radius:14px;">
+      <div style="font-size:12px;font-weight:700;color:var(--yellow);letter-spacing:0.1em;margin-bottom:10px;">⚠ IMPORTANT DISCLAIMER</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.7;">Instagram does not provide a public API for username availability. This tool uses AI estimation — not a direct Instagram database query. Results are probability-based. Always click the ↗ verification link to confirm availability on Instagram before taking any action.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PAGE: HISTORY ═══════════ -->
+<div id="page-history" class="page">
+  <div class="history-layout">
+    <h1 class="history-title">Search History</h1>
+    <p class="history-sub">Your past username checks, saved locally in your browser</p>
+    <div id="historyContent"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+const MODEL = 'claude-sonnet-4-20250514';
+let results = [];
+let isChecking = false;
+
+/* ═══════════════════════════════════════════
+   PAGE ROUTING
+═══════════════════════════════════════════ */
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const nl = document.getElementById('nav-' + page);
+  if (nl) nl.classList.add('active');
+  window.scrollTo(0, 0);
+  if (page === 'history') renderHistory();
+}
+
+/* ═══════════════════════════════════════════
+   FAQ
+═══════════════════════════════════════════ */
+function toggleFaq(el) {
+  el.classList.toggle('open');
+}
+
+/* ═══════════════════════════════════════════
+   INPUT MANAGEMENT
+═══════════════════════════════════════════ */
+document.getElementById('usernameInput').addEventListener('input', updateCount);
+
+function updateCount() {
+  const usernames = parseUsernames(document.getElementById('usernameInput').value);
+  document.getElementById('countPill').textContent = usernames.length + ' / 25';
+  document.getElementById('countPill').style.color = usernames.length >= 25 ? 'var(--yellow)' : '';
+}
+
+function parseUsernames(raw) {
+  return [...new Set(
+    raw.split(/[\n,\s]+/)
+       .map(u => u.trim().replace(/^@+/, '').toLowerCase())
+       .filter(u => u.length > 0)
+  )].slice(0, 25);
+}
+
+function validateUsername(u) {
+  if (u.length < 1 || u.length > 30) return false;
+  if (!/^[a-z0-9._]+$/.test(u)) return false;
+  if (/^[._]|[._]$/.test(u)) return false;
+  if (/[._]{2}/.test(u)) return false;
+  return true;
+}
+
+function clearInput() {
+  document.getElementById('usernameInput').value = '';
+  updateCount();
+}
+
+/* ═══════════════════════════════════════════
+   MAIN CHECK FLOW
+═══════════════════════════════════════════ */
+async function startCheck() {
+  if (isChecking) return;
+  const raw = document.getElementById('usernameInput').value;
+  const usernames = parseUsernames(raw);
+  if (!usernames.length) { toast('⚠ Enter at least one username'); return; }
+
+  isChecking = true;
+  results = [];
+
+  const btn = document.getElementById('checkBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> SCANNING...';
+
+  // Show sections
+  document.getElementById('resultsStats').classList.remove('hidden');
+  document.getElementById('resultsArea').classList.remove('hidden');
+  document.getElementById('progressWrap').classList.add('visible');
+  document.getElementById('resultsGrid').innerHTML = '';
+
+  // Separate valid / invalid
+  const valid = [], invalid = [];
+  for (const u of usernames) {
+    if (!validateUsername(u)) invalid.push(u);
+    else valid.push(u);
+  }
+
+  // Render invalid immediately
+  for (const u of invalid) {
+    appendCard(u, 'invalid', 'Invalid format', null, null);
+    results.push({ username: u, status: 'invalid', reason: 'Invalid format', confidence: null });
+  }
+  updateStats();
+
+  // Render checking placeholders
+  const checkingCards = {};
+  for (const u of valid) {
+    const card = appendCard(u, 'checking', 'Scanning...', null, null);
+    checkingCards[u] = card;
+  }
+
+  // Batch API calls
+  const BATCH = 8;
+  let done = 0;
+  for (let i = 0; i < valid.length; i += BATCH) {
+    const batch = valid.slice(i, i + BATCH);
+    setProgress(done, valid.length, `Checking @${batch[0]}...`, `Batch ${Math.ceil(i/BATCH)+1} of ${Math.ceil(valid.length/BATCH)}`);
+    const batchResults = await checkBatch(batch);
+    for (const r of batchResults) {
+      updateCard(checkingCards[r.username], r.status, r.statusText, r.confidence);
+      results.push({ username: r.username, status: r.status, reason: r.statusText, confidence: r.confidence });
+      updateStats();
+    }
+    done += batch.length;
+  }
+
+  setProgress(done, valid.length || 1, 'Complete!', 'All usernames processed');
+
+  // Save history
+  if (document.getElementById('optHistory').checked && results.length) {
+    saveHistory(results);
+  }
+
+  setTimeout(() => {
+    document.getElementById('progressWrap').classList.remove('visible');
+  }, 1200);
+
+  btn.disabled = false;
+  btn.innerHTML = '⚡ CHECK ALL USERNAMES';
+  isChecking = false;
+
+  const avail = results.filter(r => r.status === 'available').length;
+  toast(`✓ Done — ${avail} handle${avail !== 1 ? 's' : ''} potentially available`);
+}
+
+/* ═══════════════════════════════════════════
+   API CALL
+═══════════════════════════════════════════ */
+async function checkBatch(batch) {
+  const prompt = `You are an Instagram username availability expert. Analyze each username and estimate if it's available or taken.
+
+Scoring criteria:
+- 1–4 char usernames: almost always taken
+- Common first names/words alone: almost always taken
+- Dictionary words: usually taken
+- Name + numbers/underscores: sometimes available
+- Long specific combos (8+ chars, niche terms): often available
+- Very unique combos: likely available
+
+Respond ONLY with a JSON array, no markdown, no explanation:
+[{"username":"...","available":true/false,"confidence":"high/medium/low","reason":"one sentence max 8 words"}]
+
+Usernames: ${batch.join(', ')}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || '[]';
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    return parsed.map(item => ({
+      username: item.username,
+      status: item.available ? 'available' : 'taken',
+      statusText: item.reason || (item.available ? 'Likely available' : 'Likely taken'),
+      confidence: item.confidence || 'medium'
+    }));
+  } catch (e) {
+    return batch.map(u => ({
+      username: u,
+      status: 'taken',
+      statusText: 'Check manually on Instagram',
+      confidence: 'low'
+    }));
+  }
+}
+
+/* ═══════════════════════════════════════════
+   CARD RENDERING
+═══════════════════════════════════════════ */
+function appendCard(username, status, statusText, confidence, animated) {
+  const grid = document.getElementById('resultsGrid');
+  const icons = { available: '✓', taken: '✕', invalid: '!', checking: '…' };
+  const showLinks = document.getElementById('optLinks').checked;
+  const showConf = document.getElementById('optConf').checked;
+
+  const confClass = confidence === 'high' ? 'conf-high' : confidence === 'medium' ? 'conf-medium' : 'conf-low';
+
+  const div = document.createElement('div');
+  div.className = `r-card r-${status}`;
+  div.dataset.username = username;
+  div.dataset.status = status;
+
+  div.innerHTML = `
+    <div class="r-card-glow"></div>
+    <div class="r-icon">${status === 'checking' ? '<div class="spinner"></div>' : icons[status]}</div>
+    <div class="r-info">
+      <div class="r-username">${username}</div>
+      <div class="r-status">${statusText}</div>
+    </div>
+    ${confidence && showConf ? `<span class="conf-tag ${confClass}">${confidence}</span>` : ''}
+    ${status !== 'checking' && status !== 'invalid' && showLinks ? `<div class="r-actions">
+      <a class="r-btn" href="https://instagram.com/${username}" target="_blank" title="Check on Instagram">↗</a>
+      <button class="r-btn" onclick="copyOne('${username}')" title="Copy">⎘</button>
+    </div>` : ''}
+  `;
+
+  grid.appendChild(div);
+  return div;
+}
+
+function updateCard(cardEl, status, statusText, confidence) {
+  if (!cardEl) return;
+  const username = cardEl.dataset.username;
+  const icons = { available: '✓', taken: '✕', invalid: '!' };
+  const showLinks = document.getElementById('optLinks').checked;
+  const showConf = document.getElementById('optConf').checked;
+  const confClass = confidence === 'high' ? 'conf-high' : confidence === 'medium' ? 'conf-medium' : 'conf-low';
+
+  cardEl.className = `r-card r-${status}`;
+  cardEl.dataset.status = status;
+  cardEl.innerHTML = `
+    <div class="r-card-glow"></div>
+    <div class="r-icon">${icons[status] || '?'}</div>
+    <div class="r-info">
+      <div class="r-username">${username}</div>
+      <div class="r-status">${statusText}</div>
+    </div>
+    ${confidence && showConf ? `<span class="conf-tag ${confClass}">${confidence}</span>` : ''}
+    ${status !== 'invalid' && showLinks ? `<div class="r-actions">
+      <a class="r-btn" href="https://instagram.com/${username}" target="_blank" title="Check on Instagram">↗</a>
+      <button class="r-btn" onclick="copyOne('${username}')" title="Copy">⎘</button>
+    </div>` : ''}
+  `;
+}
+
+/* ═══════════════════════════════════════════
+   STATS & PROGRESS
+═══════════════════════════════════════════ */
+function updateStats() {
+  const total   = results.length;
+  const avail   = results.filter(r => r.status === 'available').length;
+  const taken   = results.filter(r => r.status === 'taken').length;
+  const invalid = results.filter(r => r.status === 'invalid').length;
+  document.getElementById('stTotal').textContent  = total;
+  document.getElementById('stAvail').textContent  = avail;
+  document.getElementById('stTaken').textContent  = taken;
+  document.getElementById('stInval').textContent  = invalid;
+}
+
+function setProgress(done, total, status, detail) {
+  const pct = total > 0 ? Math.round((done / total) * 100) : 100;
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progPct').textContent  = pct + '%';
+  document.getElementById('progStatus').textContent = status;
+  document.getElementById('progDetail').textContent  = detail;
+}
+
+/* ═══════════════════════════════════════════
+   FILTER
+═══════════════════════════════════════════ */
+function filterCards(cls, btn) {
+  document.querySelectorAll('.ftab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.r-card').forEach(c => {
+    if (cls === 'all' || c.classList.contains(cls)) {
+      c.classList.remove('hidden');
+    } else {
+      c.classList.add('hidden');
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════
+   EXPORT
+═══════════════════════════════════════════ */
+function copyOne(username) {
+  navigator.clipboard.writeText('@' + username);
+  toast(`⎘ Copied @${username}`);
+}
+
+function copyAvailable() {
+  const available = results.filter(r => r.status === 'available').map(r => '@' + r.username).join('\n');
+  if (!available) { toast('No available usernames found'); return; }
+  navigator.clipboard.writeText(available);
+  toast(`⎘ Copied ${results.filter(r=>r.status==='available').length} available handles`);
+}
+
+function exportTxt() {
+  const available = results.filter(r => r.status === 'available');
+  if (!available.length) { toast('No available usernames to export'); return; }
+  const lines = ['HandleHunter — Available Usernames', '='.repeat(36), '',
+    ...available.map(r => `@${r.username}  →  ${r.reason}  [${r.confidence || ''}]`),
+    '', `Checked on ${new Date().toLocaleString()}`
+  ].join('\n');
+  const blob = new Blob([lines], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'available_handles.txt';
+  a.click();
+  toast('↓ Exported!');
+}
+
+/* ═══════════════════════════════════════════
+   HISTORY
+═══════════════════════════════════════════ */
+function saveHistory(res) {
+  let hist = JSON.parse(localStorage.getItem('hh_history') || '[]');
+  hist.unshift({
+    ts: Date.now(),
+    results: res
+  });
+  hist = hist.slice(0, 50);
+  localStorage.setItem('hh_history', JSON.stringify(hist));
+}
+
+function renderHistory() {
+  const hist = JSON.parse(localStorage.getItem('hh_history') || '[]');
+  const el = document.getElementById('historyContent');
+
+  if (!hist.length) {
+    el.innerHTML = `
+      <div class="history-empty">
+        <div class="history-empty-icon">📋</div>
+        <div class="history-empty-text">No searches yet. Check some usernames first!</div>
+      </div>`;
+    return;
+  }
+
+  const items = hist.map((session, idx) => {
+    const avail  = session.results.filter(r => r.status === 'available');
+    const taken  = session.results.filter(r => r.status === 'taken');
+    const date   = new Date(session.ts).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    const badges = [...avail.slice(0,4).map(r => `<span class="hbadge avail">@${r.username}</span>`),
+                    ...taken.slice(0,3).map(r => `<span class="hbadge taken">@${r.username}</span>`)].join('');
+    return `
+      <div class="history-item" onclick="rerunSession(${idx})">
+        <span class="history-date">${date}</span>
+        <div class="history-badges">${badges}</div>
+        <div class="history-meta">
+          <span class="history-count">${session.results.length} checked · ${avail.length} free</span>
+          <button class="history-rerun" onclick="event.stopPropagation();rerunSession(${idx})">Re-run</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="history-list">${items}</div>
+    <button class="clear-history-btn" onclick="clearHistory()">🗑 Clear All History</button>`;
+}
+
+function rerunSession(idx) {
+  const hist = JSON.parse(localStorage.getItem('hh_history') || '[]');
+  const session = hist[idx];
+  if (!session) return;
+  const usernames = session.results.map(r => r.username).join('\n');
+  document.getElementById('usernameInput').value = usernames;
+  updateCount();
+  showPage('checker');
+}
+
+function clearHistory() {
+  localStorage.removeItem('hh_history');
+  renderHistory();
+  toast('History cleared');
+}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
